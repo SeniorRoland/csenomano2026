@@ -1,4 +1,4 @@
-# A csillagtolvaj manó
+# Csenő manó karácsonya
 
 Karácsonyi 3D-s mászós-ugrálós játék böngészőre.
 
