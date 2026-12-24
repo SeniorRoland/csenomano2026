@@ -1,4 +1,4 @@
-# A csillagtolvaj manó – terv (jóváhagyva 2026-12-24)
+# Csenő manó karácsonya – terv (jóváhagyva 2026-12-24)
 
 **Cél:** karácsonyi 3D-s mászós-ugrálós játék vegyes korú családnak. Közepes nehézség, sok mentőpont, nincs végleges bukás.
 
