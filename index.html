@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A csillagtolvaj manó</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#0a0605;color:#fbeed6;font-family:Georgia,'Palatino Linotype',serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.layer{position:fixed;inset:0;pointer-events:none;transition:opacity .6s}.hide{opacity:0!important;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+#loading{background:#0a0605;display:grid;place-items:center;font-size:22px;font-style:italic;color:#e8c98f;z-index:9}
+#hud .top{position:absolute;left:28px;top:22px;display:flex;gap:22px;align-items:center;font-size:24px;text-shadow:0 2px 8px #000}
+#hearts{display:flex;gap:6px}#hearts svg{width:32px;height:32px;filter:drop-shadow(0 2px 5px #000a);transition:.3s}#hearts svg.off{opacity:.25;filter:grayscale(1);transform:scale(.82)}
+#candy{display:flex;gap:9px;align-items:center;font-variant-numeric:tabular-nums}
+#climb{position:absolute;right:34px;top:50%;height:46vh;transform:translateY(-50%);width:5px;border-radius:9px;background:#fff3}#climb i{position:absolute;bottom:0;left:0;width:100%;border-radius:9px;background:linear-gradient(#ffd97a,#d8431f)}#climb b{position:absolute;left:50%;top:-30px;transform:translateX(-50%);color:#ffd56b;font-size:25px;text-shadow:0 0 12px #ffb53a}
+#hint,#cap{position:absolute;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 12px #000,0 0 3px #000;transition:opacity .5s;text-wrap:balance}
+#hint{bottom:44px;font-size:20px;padding:10px 22px;background:#1a0d08b3;border-radius:12px;max-width:min(720px,90vw)}
+#cap{bottom:15vh;font-size:clamp(22px,2.7vw,36px);font-style:italic;width:min(1000px,88vw);line-height:1.35}
+#bars::before,#bars::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#050302}#bars::before{top:0}#bars::after{bottom:0}
+#fade{background:#050302}#red{box-shadow:inset 0 0 170px 30px #c4121bcc}#alarm{box-shadow:inset 0 0 150px 20px #ff8a1a88}
+kbd{font:600 .82em/1 system-ui,sans-serif;border:1px solid #e8c98f88;border-bottom-width:3px;border-radius:6px;padding:3px 8px;background:#2a160dcc;color:#ffe9c2;white-space:nowrap}
+.panel{display:flex;flex-direction:column;justify-content:center;padding:0 7vw;pointer-events:auto;background:linear-gradient(90deg,#0b0503e0 0,#0b050399 38%,transparent 68%)}
+h1{font-size:clamp(46px,7vw,104px);line-height:.98;font-weight:400;color:#ffe2a6;text-shadow:0 4px 30px #0009;letter-spacing:-.02em}
+.panel p{font-size:20px;line-height:1.5;max-width:27em;margin:22px 0 26px;color:#f3dfc0}
+button{font:inherit;font-size:22px;color:#fff3dc;background:#a3161d;border:0;border-radius:12px;padding:14px 32px;cursor:pointer;box-shadow:0 6px 24px #0007,inset 0 1px #ffffff40;transition:background .2s,transform .1s}button:hover{background:#c21d25}button:active{transform:translateY(2px)}button:focus-visible{outline:3px solid #ffd56b;outline-offset:3px}
+button.sec{background:#2a160dcc;font-size:17px;padding:11px 20px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.keys{margin-top:34px;display:grid;grid-template-columns:auto 1fr;gap:11px 18px;font-size:16px;color:#ead6b4;align-items:center;justify-content:start}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="alarm" class="layer hide"></div><div id="red" class="layer hide"></div><div id="bars" class="layer hide"></div>
+<div id="hud" class="layer hide"><div class="top"><div id="hearts"></div><div id="candy"><svg width="38" height="24" viewBox="0 0 38 24"><path d="M10 7 1 2l3 10-3 10 9-5zM28 7l9-5-3 10 3 10-9-5z" fill="#e8b64a"/><rect x="8" y="4" width="22" height="16" rx="7" fill="#c4161f"/><path d="M15 4v16M23 4v16" stroke="#f3d28a" stroke-width="2.5"/></svg><span id="cn">0</span></div></div><div id="climb"><b>★</b><i id="cl"></i></div></div>
+<div class="layer"><div id="hint" style="opacity:0"></div><div id="cap" style="opacity:0"></div></div>
+<div id="fade" class="layer hide"></div>
+<div id="menu" class="layer panel"><h1>A csillagtolvaj<br>manó</h1><p>Szenteste van, a család már alszik. Egy pici manó az ajándékokért oson be, de a fa csúcsán valami sokkal fényesebb vár rá.</p><div class="row"><button id="play">Játék</button><button id="mute" class="sec">Hang: be</button><button id="qual" class="sec">Minőség: automatikus</button></div>
+<div class="keys"><span><kbd>A</kbd> <kbd>D</kbd> vagy <kbd>←</kbd> <kbd>→</kbd></span><span>mozgás a fa körül</span><span><kbd>W</kbd> <kbd>S</kbd> vagy <kbd>↑</kbd> <kbd>↓</kbd></span><span>mászás a ledsoron</span><span><kbd>Szóköz</kbd></span><span>ugrás (hosszan nyomva magasabbra)</span><span><kbd>Egér</kbd></span><span>húzással körülnézel, görgővel közelítesz</span></div></div>
+<div id="pause" class="layer panel hide"><h1>Szünet</h1><p>A manó addig egy ágon pihen.</p><div class="row"><button id="resume">Folytatás</button><button id="mute2" class="sec">Hang: be</button><button id="restart" class="sec">Újrakezdés</button></div></div>
+<div id="end" class="layer panel hide"><h1>Boldog<br>karácsonyt!</h1><p id="stats"></p><div class="row"><button id="again">Még egyszer</button></div></div>
+<div id="loading" class="layer">Díszítjük a fát…</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
