@@ -12,6 +12,8 @@ Karácsonyi 3D-s mászós-ugrálós játék böngészőre.
 | Egér | körülnézés, görgővel közelítés |
 | Esc, M | szünet, némítás |
 
+A menüben két manó közül választhatsz: a göndör vagy a szakállas. A játék megjegyzi a választást.
+
 **Telefonon és tableten:** a bal oldalon húzd az ujjad a mozgáshoz és a mászáshoz, a jobb oldali gomb ugrik. Állva és fektetve is játszható. A Játék gomb teljes képernyőre vált, ahol a böngésző engedi.
 
 **Telepítés:** Androidon, valamint asztali Chrome-ban és Edge-ben a menü Telepítés gombjával; iPhone-on és iPaden a böngésző Megosztás gombja, majd „Főképernyőhöz adás”. Telepítve teljes képernyős, és internet nélkül is működik.

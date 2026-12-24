@@ -26,13 +26,15 @@ function limb(root, matA, matB, len, rA, rB, jointMat = matA) {
   };
 }
 
-export function buildGnome() {
+/** Két arc közül lehet választani: 'gondor' (vörös, göndör, zöld szemű) és 'szakallas' (barna szemű, őszülő szakállú). */
+export function buildGnome(face = 'gondor') {
+  const bearded = face === 'szakallas';
   const root = new THREE.Group(), body = new THREE.Group(); body.userData.dyn = true; root.add(body);
   const felt = surface(256, 256, (u, v) => { const n = fbm(u, v, 40, 40, 3); return [205 + n * 50, 205 + n * 50, 205 + n * 50, n, .95]; }, { repeat: [2, 2], bump: 1.6 });
   const f = c => fabric(c, { map: felt.map, normalMap: felt.normalMap });
   const red = f(0xd01c26), green = f(0x2f8a45), leaf = f(0x7cb342), white = std(0xfff8ee, .95), shoeM = f(0x8a3420);
   const skin = new THREE.MeshPhysicalMaterial({ color: 0xffc7a2, roughness: .5, sheen: .5, sheenColor: new THREE.Color(1, .55, .45), sheenRoughness: .5, emissive: 0x5a2412, emissiveIntensity: .22 }), rosy = new THREE.MeshPhysicalMaterial({ color: 0xff9a86, roughness: .5 });
-  const hairM = std(0xd9742a, .7), dark = std(0x1a0f0a, .35), eyeW = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .1, clearcoat: 1 });
+  const hairM = bearded ? std(0x43362e, .85) : std(0xd9742a, .7), greyM = std(0xb3aaa0, .9), dark = std(0x1a0f0a, .35), eyeW = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .1, clearcoat: 1 });
   const stripes = fabric(0xffffff, { map: canvasTex(8, 96, (g, w, h) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#fbf5ea' : '#d01c26'; g.fillRect(0, i * 16, w, 16); } }) });
 
   // --- törzs: kicsi, pocakos ---
@@ -48,12 +50,28 @@ export function buildGnome() {
   // --- fej: nagy, kerek, csillogó szemekkel ---
   const head = new THREE.Group(); head.position.set(0, .95, .01); head.userData.dyn = true; body.add(head);
   mesh(S(.29, 40, 30), skin, 0, 0, 0, { to: head, s: [1.06, .95, .98] });
-  for (const s of [-1, 1]) mesh(S(.085, 24, 18), rosy, s * .165, -.085, .185, { to: head, s: [1, .78, .62] });
-  mesh(S(.042), rosy, 0, -.045, .292, { to: head, s: [1.1, .95, .9] });
-  mesh(taper([[-.075, .018, -.012], [-.04, -.012, .004], [0, -.02, .008], [.04, -.012, .004], [.08, .024, -.014]], t => .0085 * Math.sin(Math.PI * (t * .8 + .1)) + .002, 20, 8), std(0x9a3324, .5), 0, -.118, .272, { to: head });
-  mesh(new RoundedBoxGeometry(.026, .022, .012, 2, .005), eyeW, .012, -.146, .276, { to: head });
-  for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1; mesh(S(.0065, 6, 5), std(0xd98a62, .7), s * (.085 + (i >> 1) * .026), -.035 - ((i * 7) % 3) * .012, .268 - (i >> 1) * .012, { to: head, cast: false }); }
-  const irisM = new THREE.MeshPhysicalMaterial({ roughness: .15, clearcoat: 1, map: canvasTex(128, 128, (g, w) => { const q = g.createRadialGradient(64, 78, 6, 64, 64, 62); q.addColorStop(0, '#b9f27c'); q.addColorStop(.55, '#4fae3c'); q.addColorStop(1, '#17491f'); g.fillStyle = q; g.fillRect(0, 0, w, w); g.strokeStyle = 'rgba(230,255,190,.35)'; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; g.beginPath(); g.moveTo(64 + Math.cos(a) * 22, 64 + Math.sin(a) * 22); g.lineTo(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50); g.stroke(); } }) });
+  if (bearded) {
+    for (const s of [-1, 1]) mesh(S(.075, 24, 18), rosy, s * .165, -.062, .197, { to: head, s: [1, .72, .6] });
+    mesh(S(.047), rosy, 0, -.046, .294, { to: head, s: [1.12, .95, .95] }); mesh(taper([[0, .05, .27], [0, .0, .296], [0, -.04, .31]], t => .017 + t * .016, 12, 12), skin, 0, 0, 0, { to: head });
+    // száj és rövid, őszülő szakáll: a fej alakját követő, bolyhos héj, a száj és az arc szabadon marad
+    mesh(taper([[-.082, .024, -.018], [-.04, -.008, .002], [0, -.018, .008], [.04, -.008, .002], [.082, .024, -.018]], t => .017 * Math.sin(Math.PI * (t * .86 + .07)) + .002, 20, 10), std(0x8c3a30, .5), 0, -.134, .283, { to: head });
+    mesh(new RoundedBoxGeometry(.066, .013, .012, 2, .005), eyeW, 0, -.136, .3, { to: head });
+    const bg = new THREE.SphereGeometry(1, 120, 80), bp = bg.attributes.position, bc = new Float32Array(bp.count * 3), sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, c0 = new THREE.Color(0x4b3d34), c1 = new THREE.Color(0xd2cbc2), cc = new THREE.Color();
+    for (let i = 0; i < bp.count; i++) {
+      const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), side = Math.min(1, Math.abs(Math.atan2(x, z)) / 1.45), edge = -.5 + .62 * Math.pow(side, 2.6); // a szakáll felső vonala: elöl a száj alatt, oldalt a fülig
+      const k = sm(edge + .05, edge - .07, y) * sm(-.25, .05, z), n = noise(x * 26 + 50, y * 15 + z * 20 + 50, 512, 512) - .4, h = .955 + k * (.115 + .05 * sm(.75, 0, side) * sm(-.4, -.9, y) + n * .075);
+      bp.setXYZ(i, x * h * .307, y * h * .2755, z * h * .284); cc.copy(c0).lerp(c1, Math.min(1, sm(1, .3, side) * .95 + n * .5)); bc.set([cc.r, cc.g, cc.b], i * 3);
+    }
+    bg.setAttribute('color', new THREE.BufferAttribute(bc, 3)); bg.computeVertexNormals(); const beard = mesh(bg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), 0, 0, 0, { to: head }); beard.userData.dyn = true;
+    for (const s of [-1, 1]) mesh(fluff(taper([[s * .004, -.092, .3], [s * .045, -.1, .296], [s * .092, -.108, .274], [s * .128, -.112, .256]], t => .024 * Math.pow(Math.sin(Math.PI * (.22 + t * .74)), .7) + .003, 26, 14), .014, 60), greyM, 0, 0, 0, { to: head }); // bajusz
+  } else {
+    for (const s of [-1, 1]) mesh(S(.085, 24, 18), rosy, s * .165, -.085, .185, { to: head, s: [1, .78, .62] });
+    mesh(S(.042), rosy, 0, -.045, .292, { to: head, s: [1.1, .95, .9] });
+    mesh(taper([[-.075, .018, -.012], [-.04, -.012, .004], [0, -.02, .008], [.04, -.012, .004], [.08, .024, -.014]], t => .0085 * Math.sin(Math.PI * (t * .8 + .1)) + .002, 20, 8), std(0x9a3324, .5), 0, -.118, .272, { to: head });
+    mesh(new RoundedBoxGeometry(.026, .022, .012, 2, .005), eyeW, .012, -.146, .276, { to: head });
+    for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1; mesh(S(.0065, 6, 5), std(0xd98a62, .7), s * (.085 + (i >> 1) * .026), -.035 - ((i * 7) % 3) * .012, .268 - (i >> 1) * .012, { to: head, cast: false }); }
+  }
+  const irisM = new THREE.MeshPhysicalMaterial({ roughness: .15, clearcoat: 1, map: canvasTex(128, 128, (g, w) => { const q = g.createRadialGradient(64, 78, 6, 64, 64, 62); q.addColorStop(0, bearded ? '#b98250' : '#b9f27c'); q.addColorStop(.55, bearded ? '#6e4224' : '#4fae3c'); q.addColorStop(1, bearded ? '#2b160b' : '#17491f'); g.fillStyle = q; g.fillRect(0, 0, w, w); g.strokeStyle = bearded ? 'rgba(255,220,170,.25)' : 'rgba(230,255,190,.35)'; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; g.beginPath(); g.moveTo(64 + Math.cos(a) * 22, 64 + Math.sin(a) * 22); g.lineTo(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50); g.stroke(); } }) });
   const shine = new THREE.MeshBasicMaterial({ color: new THREE.Color(.95, .95, .95) }), eyes = [], brows = [], ears = [];
   for (const s of [-1, 1]) {
     const e = new THREE.Group(); e.position.set(s * .112, .025, .232); e.rotation.y = s * .3; e.scale.set(1, 1.2, .6); head.add(e);
@@ -63,19 +81,25 @@ export function buildGnome() {
     disc(.057, .0832, irisM); disc(.036, .084, dark); disc(.015, .0848, shine, .02, .022); disc(.0075, .0848, shine, -.018, -.018);
     const lid = mesh(new THREE.SphereGeometry(.0855, 28, 14, 0, 6.2832, 0, Math.PI / 2), skin, 0, 0, 0, { to: e, cast: false }); lid.userData.dyn = true;
     const lash = mesh(taper([[-.08, 0, .035], [-.045, 0, .073], [0, 0, .088], [.045, 0, .073], [.08, 0, .035]], () => .0055, 18, 6), dark, 0, 0, 0, { to: e, cast: false }); lash.userData.dyn = true; eyes.push({ ball, lid, lash });
-    const b = mesh(taper([[-.05, -.006, -.008], [0, .014, .006], [.05, -.004, -.01]], t => .016 * Math.sin(Math.PI * (t * .8 + .1)) + .003, 12, 8), hairM, s * .118, .15, .25, { to: head }); b.userData.dyn = true; brows.push(b);
+    const b = mesh(taper(bearded ? [[-.062, -.006, -.012], [0, .012, .006], [.062, -.006, -.014]] : [[-.05, -.006, -.008], [0, .014, .006], [.05, -.004, -.01]], t => (bearded ? .02 : .016) * Math.sin(Math.PI * (t * .8 + .1)) + .003, 12, 8), hairM, s * .118, .15, bearded ? .256 : .25, { to: head }); b.userData.dyn = true; brows.push(b);
     const ear = new THREE.Group(); ear.position.set(s * .275, -.02, -.02); ear.userData.dyn = true; head.add(ear); ears.push(ear);
     mesh(taper([[0, 0, 0], [s * .09, .03, -.01], [s * .19, .1, -.03], [s * .25, .17, -.05]], t => .078 * Math.pow(1 - t, .75) + .006, 16, 14), skin, 0, 0, 0, { to: ear, s: [1, 1, .55] }); mesh(taper([[0, 0, 0], [s * .08, .028, 0], [s * .15, .08, -.012]], t => .045 * (1 - t) + .004, 12, 10), rosy, s * .02, .003, .022, { to: ear, s: [1, 1, .45], cast: false });
   }
-  // göndör haj a sapka alatt
-  const lock = (pts, r) => mesh(taper(pts, t => r * Math.pow(Math.sin(Math.PI * (.22 + t * .78)), .8) + .003, 18, 12), hairM, 0, 0, 0, { to: head });
-  lock([[-.1, .2, .2], [-.03, .165, .262], [.05, .13, .275], [.115, .125, .262]], .046); lock([[-.05, .21, .2], [-.09, .165, .247], [-.15, .125, .24], [-.19, .115, .205]], .042); lock([[.07, .21, .2], [.13, .17, .235], [.2, .12, .2], [.225, .085, .17]], .044);
-  for (const s of [-1, 1]) { lock([[s * .24, .14, .1], [s * .275, .06, .1], [s * .285, -.02, .1], [s * .262, -.06, .125]], .042); lock([[s * .25, .1, -.08], [s * .285, .0, -.1], [s * .28, -.1, -.1], [s * .31, -.135, -.09]], .06); }
-  mesh(new THREE.SphereGeometry(.3, 32, 20, 0, Math.PI, 0, Math.PI * .6), hairM, 0, 0, -.012, { to: head, r: [0, Math.PI, 0], s: [1.05, .96, 1] }); // tarkó
-  for (let i = 0; i < 6; i++) { const a = Math.PI * (.72 + i / 5 * .56), x = Math.sin(a), z = Math.cos(a); lock([[x * .27, .03, z * .27], [x * .305, -.07, z * .3], [x * .285, -.15, z * .285], [x * .33, -.185, z * .33]], .062); }
+  if (bearded) {
+    // rövid haj a sapka alatt: magas homlok, oldalt a szakállba futó pajesz
+    mesh(fluff(new THREE.SphereGeometry(.3, 64, 40, 0, Math.PI, 0, Math.PI * .66), .014, 60), hairM, 0, 0, -.012, { to: head, r: [0, Math.PI, 0], s: [1.05, .96, 1] });
+    for (const s of [-1, 1]) mesh(fluff(taper([[s * .25, .15, .08], [s * .285, .07, .085], [s * .29, 0, .09], [s * .278, -.06, .1]], t => .034 * (1 - t * .3), 20, 14), .014, 60), hairM, 0, 0, 0, { to: head, s: [1, 1, 1] });
+  } else {
+    // göndör haj a sapka alatt
+    const lock = (pts, r) => mesh(taper(pts, t => r * Math.pow(Math.sin(Math.PI * (.22 + t * .78)), .8) + .003, 18, 12), hairM, 0, 0, 0, { to: head });
+    lock([[-.1, .2, .2], [-.03, .165, .262], [.05, .13, .275], [.115, .125, .262]], .046); lock([[-.05, .21, .2], [-.09, .165, .247], [-.15, .125, .24], [-.19, .115, .205]], .042); lock([[.07, .21, .2], [.13, .17, .235], [.2, .12, .2], [.225, .085, .17]], .044);
+    for (const s of [-1, 1]) { lock([[s * .24, .14, .1], [s * .275, .06, .1], [s * .285, -.02, .1], [s * .262, -.06, .125]], .042); lock([[s * .25, .1, -.08], [s * .285, .0, -.1], [s * .28, -.1, -.1], [s * .31, -.135, -.09]], .06); }
+    mesh(new THREE.SphereGeometry(.3, 32, 20, 0, Math.PI, 0, Math.PI * .6), hairM, 0, 0, -.012, { to: head, r: [0, Math.PI, 0], s: [1.05, .96, 1] }); // tarkó
+    for (let i = 0; i < 6; i++) { const a = Math.PI * (.72 + i / 5 * .56), x = Math.sin(a), z = Math.cos(a); lock([[x * .27, .03, z * .27], [x * .305, -.07, z * .3], [x * .285, -.15, z * .285], [x * .33, -.185, z * .33]], .062); }
+  }
 
   // --- sapka: puha, saját tehetetlensége van ---
-  const hat = new THREE.Group(); hat.position.set(0, .155, -.025); hat.rotation.set(-.17, 0, -.05); hat.userData.dyn = true; head.add(hat);
+  const hat = new THREE.Group(); if (bearded) { hat.position.set(0, .178, -.035); hat.rotation.set(-.24, 0, -.05); } else { hat.position.set(0, .155, -.025); hat.rotation.set(-.17, 0, -.05); } hat.userData.dyn = true; head.add(hat);
   mesh(fluff(new THREE.TorusGeometry(.262, .056, 16, 56), .045), white, 0, 0, 0, { to: hat, r: [Math.PI / 2, 0, 0] });
   const RINGS = 20, RAD = 26, HL = .66, cone = new THREE.CylinderGeometry(1, 1, 1, RAD, RINGS, true), coneM = mesh(cone, red, 0, 0, 0, { to: hat }); coneM.userData.dyn = true; coneM.frustumCulled = false;
   const pom = mesh(fluff(S(.085, 32, 24), .06, 34), white, 0, 0, 0, { to: hat }); pom.userData.dyn = true;
@@ -137,7 +161,7 @@ export function buildGnome() {
       cur.headX = damp(cur.headX, headX, 7, dt); cur.headY = damp(cur.headY, headY, 7, dt); head.rotation.set(cur.headX, cur.headY, -cur.roll * .8 + Math.sin(t * 1.1) * .02, 'YXZ'); head.position.y = .95 + cur.squash * .12;
       cur.gx = damp(cur.gx, walk && run > .2 ? wrap(dy) * .3 : headY * .5 + Math.sin(t * .9) * .1, 9, dt); cur.gy = damp(cur.gy, headX * .5 + (name === 'air' && vy < -2 ? .3 : 0), 9, dt);
       if (t > blinkAt) { blink = .16; blinkAt = t + 1.8 + Math.random() * 3.2; } blink = Math.max(0, blink - dt); const shut = ouch > .15 ? 1 : blink > 0 ? Math.sin(blink / .16 * Math.PI) : 0; cur.lid = damp(cur.lid, shut, 40, dt);
-      const lidA = mix(-.8, .98, cur.lid); eyes.forEach((e, i) => { e.ball.rotation.set(cur.gy, cur.gx, 0); e.lid.rotation.x = lidA; e.lash.rotation.x = lidA; const s = i ? 1 : -1, wow = name === 'air' ? .02 : 0; brows[i].position.y = .15 + wow + (happy > 0 ? .02 : 0) - (ouch > 0 ? .02 : 0) + (sneak ? -.012 : 0); brows[i].rotation.z = s * (ouch > 0 ? -.35 : sneak ? .3 : happy > 0 ? -.12 : .06); });
+      const lidA = mix(bearded ? -.62 : -.8, .98, cur.lid); eyes.forEach((e, i) => { e.ball.rotation.set(cur.gy, cur.gx, 0); e.lid.rotation.x = lidA; e.lash.rotation.x = lidA; const s = i ? 1 : -1, wow = name === 'air' ? .02 : 0; brows[i].position.y = .138 + wow + (happy > 0 ? .02 : 0) - (ouch > 0 ? .02 : 0) + (sneak ? -.012 : 0); brows[i].rotation.z = s * (ouch > 0 ? -.35 : sneak ? .3 : happy > 0 ? -.12 : .06); });
       const tw = Math.max(0, Math.sin(t * .83)) ** 40; ears.forEach((e, i) => { const s = i ? 1 : -1; e.rotation.z = s * (tw * .25 - vy * .025 - run * .12 + Math.sin((gait.phase) * 12.566) * .06 * run); });
       // sapka rugója
       const rx = -.45 - run * .55, rz = -1.25, lag = Math.max(.15, Math.min(1.5, 1 + vy * .07)), ix = rx * lag + cur.vs * .1, iz = rz * lag + wrap(dy) * .8 + cur.vs * .1, n = 2, h = dt / n; for (let i = 0; i < n; i++) { bend.vx += ((ix - bend.x) * 95 - bend.vx * 8) * h; bend.vz += ((iz - bend.z) * 95 - bend.vz * 8) * h; bend.x += bend.vx * h; bend.z += bend.vz * h; } shapeHat();

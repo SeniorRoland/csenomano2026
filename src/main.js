@@ -32,8 +32,14 @@ const camera = new THREE.PerspectiveCamera(46, 1, .1, 140);
 const audio = new Audio();
 const room = buildRoom(scene); await stage(2, 'Felállítjuk a fenyőt…');
 let sim = new Sim({ colliders: room.colliders, start: { x: 1.5, z: 20 } });
-const tree = buildTree(scene, sim); await stage(4, 'Felébresztjük a manót…'); const gnome = buildGnome(); scene.add(gnome.root);
-gnome.onStep = run => audio.sfx('step', { run });
+const tree = buildTree(scene, sim); await stage(4, 'Felébresztjük a manót…'); 
+// választható manó: a másik csak akkor készül el, ha valaki rákattint
+const FACES = ['gondor', 'szakallas'], gnomes = {}; let gnome, face = 'gondor'; try { const f = localStorage.getItem('csenomano-mano'); if (FACES.includes(f)) face = f; } catch { /* letiltott tárhely: az alapértelmezett manó jön */ }
+function setFace(f) {
+  face = f; if (gnome) scene.remove(gnome.root); if (!gnomes[f]) { gnomes[f] = buildGnome(f); gnomes[f].onStep = run => audio.sfx('step', { run }); } gnome = gnomes[f]; scene.add(gnome.root);
+  document.querySelectorAll('.face').forEach(b => b.setAttribute('aria-pressed', b.dataset.face === f)); try { localStorage.setItem('csenomano-mano', f); } catch { /* nem baj, legközelebb újra választ */ }
+}
+setFace(face); document.querySelectorAll('.face').forEach(b => { b.onclick = () => setFace(b.dataset.face); });
 await stage(5, 'Elrejtjük a szaloncukrokat…'); const enemies = buildEnemies(scene, sim), pickups = buildPickups(scene, sim);
 
 // a manót kísérő lágy fény: árnyékot vet az ágra, így látszik, hová érkezik
@@ -197,5 +203,5 @@ function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; tick(Math.min(raw, .05)); render();
   if (!quality && frame > 60 && raw < .25 && !document.hidden) { slow = raw > 1 / 38 ? slow + 1 : Math.max(0, slow - 1); if (slow > 25 && autoScale > minScale) { autoScale = Math.max(minScale, autoScale * .85); slow = 0; resize(); } }
 }
-window.game = { sim, gnome, tick, render, cam, camera, renderer, scene, tree, get state() { return state; }, set state(s) { state = s; }, get scale() { return autoScale; }, show, finale, setQuality(q) { quality = q; resize(); } };
+window.game = { sim, get gnome() { return gnome; }, setFace, tick, render, cam, camera, renderer, scene, tree, get state() { return state; }, set state(s) { state = s; }, get scale() { return autoScale; }, show, finale, setQuality(q) { quality = q; resize(); } };
 await stage(8, 'Meggyújtjuk a csillagot…'); tick(0); render(); await stage(9, 'Kész!'); show('loading', false); last = performance.now(); requestAnimationFrame(loop);
